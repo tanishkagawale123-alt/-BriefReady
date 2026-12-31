@@ -1,0 +1,254 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import { AppShell, type WorkspaceTab } from "@/components/layout/AppShell";
+import { RequestInputPanel } from "@/features/request-input/RequestInputPanel";
+import { RequirementReviewPanel } from "@/features/requirement-review/RequirementReviewPanel";
+import { EvidenceLensPanel } from "@/features/evidence-lens/EvidenceLensPanel";
+import { ContradictionsPanel } from "@/features/contradictions/ContradictionsPanel";
+import { ClarificationWorkspace } from "@/features/clarifications/ClarificationWorkspace";
+import { ProjectBriefPanel } from "@/features/project-brief/ProjectBriefPanel";
+import { analyzeProjectRequest } from "@/lib/api/analyzeClient";
+import { buildFinalProjectBrief } from "@/lib/brief/buildProjectBrief";
+import { PRIMARY_DEMO_REQUEST } from "@/lib/constants";
+import type {
+  AnalysisResult,
+  Clarification,
+  Contradiction,
+  Evidence,
+  Finding,
+} from "@/types/briefready";
+
+const STAGE_DELAY_MS = 220;
+
+export default function HomePage() {
+  const [activeTab, setActiveTab] = useState<WorkspaceTab>("input");
+  const [requestText, setRequestText] = useState<string>(PRIMARY_DEMO_REQUEST);
+  const [isAnalyzing, setIsAnalyzing] = useState(false);
+  const [loadingStage, setLoadingStage] = useState(0);
+  const [error, setError] = useState<{
+    message: string;
+    retryable: boolean;
+  } | null>(null);
+
+  const [analysis, setAnalysis] = useState<AnalysisResult | null>(null);
+  const [dataSource, setDataSource] = useState<"api" | "fixture" | null>(null);
+  const [clarifications, setClarifications] = useState<
+    Record<string, Clarification>
+  >({});
+
+  const [selectedFindingId, setSelectedFindingId] = useState<string | null>(
+    null
+  );
+  const [activeEvidenceLabel, setActiveEvidenceLabel] = useState<string | null>(
+    null
+  );
+  const [activeEvidences, setActiveEvidences] = useState<Evidence[]>([]);
+
+  async function handleAnalyze() {
+    setError(null);
+    setIsAnalyzing(true);
+    setLoadingStage(0);
+
+    for (let stage = 1; stage <= 3; stage += 1) {
+      await new Promise((resolve) => setTimeout(resolve, STAGE_DELAY_MS));
+      setLoadingStage(stage);
+    }
+
+    const outcome = await analyzeProjectRequest(requestText, {
+      useFixtureFallback: true,
+    });
+
+    setIsAnalyzing(false);
+
+    if (outcome.error || !outcome.data) {
+      setError({
+        message: outcome.error?.message ?? "Analysis failed. Please try again.",
+        retryable: outcome.error?.retryable ?? true,
+      });
+      return;
+    }
+
+    setAnalysis(outcome.data);
+    setDataSource(outcome.source);
+    setClarifications({});
+
+    const firstContradiction = outcome.data.contradictions[0];
+    if (firstContradiction) {
+      setSelectedFindingId(firstContradiction.relatedFindingIds[0] ?? null);
+      setActiveEvidenceLabel(firstContradiction.title);
+      setActiveEvidences([
+        firstContradiction.evidenceA,
+        firstContradiction.evidenceB,
+      ]);
+    } else if (outcome.data.findings[0]) {
+      const first = outcome.data.findings[0];
+      setSelectedFindingId(first.id);
+      setActiveEvidenceLabel(first.label);
+      setActiveEvidences([first.evidence]);
+    }
+
+    setActiveTab("review");
+  }
+
+  function handleClear() {
+    setRequestText("");
+    setError(null);
+  }
+
+  function handleSelectFinding(finding: Finding) {
+    setSelectedFindingId(finding.id);
+    setActiveEvidenceLabel(finding.label);
+    setActiveEvidences([finding.evidence]);
+  }
+
+  function handleSelectContradiction(contradiction: Contradiction) {
+    setSelectedFindingId(contradiction.relatedFindingIds[0] ?? null);
+    setActiveEvidenceLabel(contradiction.title);
+    setActiveEvidences([contradiction.evidenceA, contradiction.evidenceB]);
+  }
+
+  function handleUpdateClarification(
+    finding: Finding,
+    update: Partial<
+      Pick<Clarification, "clientAnswer" | "resolvedValue" | "resolutionStatus">
+    >
+  ) {
+    setClarifications((prev) => {
+      const existing = prev[finding.id];
+      return {
+        ...prev,
+        [finding.id]: {
+          relatedFindingId: finding.id,
+          originalStatus: existing?.originalStatus ?? finding.status,
+          clientAnswer: update.clientAnswer ?? existing?.clientAnswer ?? "",
+          resolvedValue:
+            update.resolvedValue !== undefined
+              ? update.resolvedValue
+              : (existing?.resolvedValue ?? ""),
+          resolutionStatus:
+            update.resolutionStatus ?? existing?.resolutionStatus ?? "pending",
+          updatedAt: new Date().toISOString(),
+        },
+      };
+    });
+  }
+
+  const generatedBrief = useMemo(() => {
+    if (!analysis) return null;
+    return buildFinalProjectBrief(analysis, clarifications);
+  }, [analysis, clarifications]);
+
+  const unresolvedCount = generatedBrief?.unresolvedItems.length ?? 0;
+  const contradictionCount = analysis?.contradictions.length ?? 0;
+
+  return (
+    <AppShell
+      activeTab={activeTab}
+      onTabChange={setActiveTab}
+      hasAnalysis={Boolean(analysis)}
+      dataSource={dataSource}
+      unresolvedCount={unresolvedCount}
+      contradictionCount={contradictionCount}
+    >
+      {activeTab === "input" && (
+        <RequestInputPanel
+          requestText={requestText}
+          onChange={setRequestText}
+          onAnalyze={handleAnalyze}
+          onClear={handleClear}
+          isAnalyzing={isAnalyzing}
+          loadingStage={loadingStage}
+          error={error}
+        />
+      )}
+
+      {activeTab === "review" && analysis && (
+        <div className="space-y-6">
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            <SummaryCard
+              label="Confirmed"
+              value={analysis.findings.filter((f) => f.status === "confirmed").length}
+              tone="text-success"
+            />
+            <SummaryCard
+              label="Unclear"
+              value={analysis.findings.filter((f) => f.status === "unclear").length}
+              tone="text-warning"
+            />
+            <SummaryCard
+              label="Missing"
+              value={analysis.findings.filter((f) => f.status === "missing").length}
+              tone="text-text-secondary"
+            />
+            <SummaryCard
+              label="Contradictions"
+              value={analysis.contradictions.length}
+              tone="text-danger"
+            />
+          </div>
+
+          <div className="grid gap-6 lg:grid-cols-12">
+            <div className="space-y-6 lg:col-span-7">
+              <ContradictionsPanel
+                contradictions={analysis.contradictions}
+                missingDecisions={analysis.missingDecisions}
+                onSelectContradiction={handleSelectContradiction}
+                onJumpToClarify={() => setActiveTab("clarify")}
+              />
+              <RequirementReviewPanel
+                findings={analysis.findings}
+                clarifications={clarifications}
+                selectedFindingId={selectedFindingId}
+                onSelectFinding={handleSelectFinding}
+              />
+            </div>
+
+            <div className="lg:col-span-5">
+              <div className="lg:sticky lg:top-24">
+                <EvidenceLensPanel
+                  originalRequest={analysis.originalRequest}
+                  activeLabel={activeEvidenceLabel}
+                  evidences={activeEvidences}
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {activeTab === "clarify" && analysis && (
+        <ClarificationWorkspace
+          questions={analysis.questions}
+          findings={analysis.findings}
+          clarifications={clarifications}
+          onUpdateClarification={handleUpdateClarification}
+          onGoToBrief={() => setActiveTab("brief")}
+        />
+      )}
+
+      {activeTab === "brief" && generatedBrief && (
+        <ProjectBriefPanel generatedBrief={generatedBrief} />
+      )}
+    </AppShell>
+  );
+}
+
+function SummaryCard({
+  label,
+  value,
+  tone,
+}: {
+  label: string;
+  value: number;
+  tone: string;
+}) {
+  return (
+    <div className="rounded-xl border border-border bg-surface px-4 py-3 shadow-sm">
+      <p className="text-xs font-medium text-text-secondary">{label}</p>
+      <p className={`mt-1 text-2xl font-semibold tabular-nums ${tone}`}>
+        {value}
+      </p>
+    </div>
+  );
+}
