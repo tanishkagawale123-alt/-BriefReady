@@ -83,7 +83,7 @@ export default function HomePage() {
 
     try {
       const outcome = await analyzeProjectRequest(requestText, {
-        useFixtureFallback: true,
+        useFixtureFallback: process.env.NODE_ENV !== "production",
         signal: controller.signal,
       });
 
