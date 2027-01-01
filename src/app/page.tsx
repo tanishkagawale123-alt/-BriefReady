@@ -1,6 +1,12 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  AlertTriangle,
+  CheckCircle2,
+  HelpCircle,
+  AlertOctagon,
+} from "lucide-react";
 import { AppShell, type WorkspaceTab } from "@/components/layout/AppShell";
 import { RequestInputPanel } from "@/features/request-input/RequestInputPanel";
 import { RequirementReviewPanel } from "@/features/requirement-review/RequirementReviewPanel";
@@ -45,6 +51,11 @@ export default function HomePage() {
   const [activeEvidenceLabel, setActiveEvidenceLabel] = useState<string | null>(
     null
   );
+  const [activeEvidenceStatus, setActiveEvidenceStatus] =
+    useState<Finding["status"] | null>(null);
+  const [activeEvidenceReason, setActiveEvidenceReason] = useState<
+    string | null
+  >(null);
   const [activeEvidences, setActiveEvidences] = useState<Evidence[]>([]);
 
   const abortControllerRef = useRef<AbortController | null>(null);
@@ -107,6 +118,8 @@ export default function HomePage() {
       if (firstContradiction) {
         setSelectedFindingId(firstContradiction.relatedFindingIds[0] ?? null);
         setActiveEvidenceLabel(firstContradiction.title);
+        setActiveEvidenceStatus("unclear");
+        setActiveEvidenceReason(firstContradiction.description);
         setActiveEvidences([
           firstContradiction.evidenceA,
           firstContradiction.evidenceB,
@@ -115,6 +128,8 @@ export default function HomePage() {
         const first = outcome.data.findings[0];
         setSelectedFindingId(first.id);
         setActiveEvidenceLabel(first.label);
+        setActiveEvidenceStatus(first.status);
+        setActiveEvidenceReason(first.reason);
         setActiveEvidences([first.evidence]);
       }
 
@@ -146,12 +161,16 @@ export default function HomePage() {
   function handleSelectFinding(finding: Finding) {
     setSelectedFindingId(finding.id);
     setActiveEvidenceLabel(finding.label);
+    setActiveEvidenceStatus(finding.status);
+    setActiveEvidenceReason(finding.reason);
     setActiveEvidences([finding.evidence]);
   }
 
   function handleSelectContradiction(contradiction: Contradiction) {
     setSelectedFindingId(contradiction.relatedFindingIds[0] ?? null);
     setActiveEvidenceLabel(contradiction.title);
+    setActiveEvidenceStatus("unclear");
+    setActiveEvidenceReason(contradiction.description);
     setActiveEvidences([contradiction.evidenceA, contradiction.evidenceB]);
   }
 
@@ -223,41 +242,62 @@ export default function HomePage() {
 
       {activeTab === "review" && analysis && (
         <div className="space-y-6">
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-            <SummaryCard
-              label="Confirmed"
-              value={analysis.findings.filter((f) => f.status === "confirmed").length}
-              tone="text-success"
-            />
-            <SummaryCard
-              label="Unclear"
-              value={analysis.findings.filter((f) => f.status === "unclear").length}
-              tone="text-warning"
-            />
-            <SummaryCard
-              label="Missing"
-              value={analysis.findings.filter((f) => f.status === "missing").length}
-              tone="text-text-secondary"
-            />
-            <SummaryCard
-              label="Contradictions"
-              value={analysis.contradictions.length}
-              tone="text-danger"
-            />
+          <div className="space-y-3">
+            <div className="flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="text-lg font-semibold tracking-tight text-text-primary">
+                Analysis complete
+              </h2>
+              <p className="text-xs text-text-secondary">
+                {analysis.findings.length} requirements ·{" "}
+                {analysis.questions.length} clarification questions
+              </p>
+            </div>
+
+            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+              <SummaryCard
+                label="Confirmed"
+                value={
+                  analysis.findings.filter((f) => f.status === "confirmed")
+                    .length
+                }
+                tone="text-success"
+                Icon={CheckCircle2}
+              />
+              <SummaryCard
+                label="Unclear"
+                value={
+                  analysis.findings.filter((f) => f.status === "unclear").length
+                }
+                tone="text-warning"
+                Icon={AlertTriangle}
+              />
+              <SummaryCard
+                label="Conflicts"
+                value={analysis.contradictions.length}
+                tone="text-danger"
+                Icon={AlertOctagon}
+              />
+              <SummaryCard
+                label="Decisions"
+                value={analysis.missingDecisions.length}
+                tone="text-info"
+                Icon={HelpCircle}
+              />
+            </div>
           </div>
 
           {scopeRisk && scopeRisk.reasons.length > 0 && (
             <div
               className={`rounded-xl border px-4 py-3 text-xs ${
                 scopeRisk.level === "high"
-                  ? "border-red-200 bg-danger-soft/60 text-danger"
+                  ? "border-danger/30 bg-danger-soft text-danger"
                   : scopeRisk.level === "medium"
-                    ? "border-amber-200 bg-warning-soft/60 text-warning"
-                    : "border-emerald-200 bg-success-soft/60 text-success"
+                    ? "border-warning/30 bg-warning-soft text-warning"
+                    : "border-success/30 bg-success-soft text-success"
               }`}
               role="status"
             >
-              <p className="font-semibold uppercase tracking-wide">
+              <p className="font-semibold uppercase tracking-wider">
                 Scope Risk: {scopeRisk.level}
               </p>
               <ul className="mt-1 space-y-0.5 text-text-primary">
@@ -268,32 +308,27 @@ export default function HomePage() {
             </div>
           )}
 
-          <div className="grid gap-6 lg:grid-cols-12">
-            <div className="space-y-6 lg:col-span-7">
-              <ContradictionsPanel
-                contradictions={analysis.contradictions}
-                missingDecisions={analysis.missingDecisions}
-                onSelectContradiction={handleSelectContradiction}
-                onJumpToClarify={() => setActiveTab("clarify")}
-              />
-              <RequirementReviewPanel
-                findings={analysis.findings}
-                clarifications={clarifications}
-                selectedFindingId={selectedFindingId}
-                onSelectFinding={handleSelectFinding}
-              />
-            </div>
+          <EvidenceLensPanel
+            originalRequest={analysis.originalRequest}
+            activeLabel={activeEvidenceLabel}
+            activeStatus={activeEvidenceStatus}
+            activeReason={activeEvidenceReason}
+            evidences={activeEvidences}
+          />
 
-            <div className="lg:col-span-5">
-              <div className="lg:sticky lg:top-24">
-                <EvidenceLensPanel
-                  originalRequest={analysis.originalRequest}
-                  activeLabel={activeEvidenceLabel}
-                  evidences={activeEvidences}
-                />
-              </div>
-            </div>
-          </div>
+          <ContradictionsPanel
+            contradictions={analysis.contradictions}
+            missingDecisions={analysis.missingDecisions}
+            onSelectContradiction={handleSelectContradiction}
+            onJumpToClarify={() => setActiveTab("clarify")}
+          />
+
+          <RequirementReviewPanel
+            findings={analysis.findings}
+            clarifications={clarifications}
+            selectedFindingId={selectedFindingId}
+            onSelectFinding={handleSelectFinding}
+          />
         </div>
       )}
 
@@ -323,15 +358,20 @@ function SummaryCard({
   label,
   value,
   tone,
+  Icon,
 }: {
   label: string;
   value: number;
   tone: string;
+  Icon: typeof CheckCircle2;
 }) {
   return (
-    <div className="rounded-xl border border-border bg-surface px-4 py-3 shadow-sm">
-      <p className="text-xs font-medium text-text-secondary">{label}</p>
-      <p className={`mt-1 text-2xl font-semibold tabular-nums ${tone}`}>
+    <div className="rounded-xl border border-border bg-surface px-4 py-3.5">
+      <div className="flex items-center gap-1.5">
+        <Icon className={`h-3.5 w-3.5 shrink-0 ${tone}`} aria-hidden="true" />
+        <p className="text-xs font-medium text-text-secondary">{label}</p>
+      </div>
+      <p className={`mt-1.5 text-2xl font-semibold tabular-nums ${tone}`}>
         {value}
       </p>
     </div>

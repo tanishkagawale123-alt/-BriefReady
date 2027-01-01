@@ -17,17 +17,17 @@ const CONFIG: Record<
 > = {
   confirmed: {
     label: "Confirmed",
-    classes: "bg-success-soft text-success border-emerald-200",
+    classes: "bg-success-soft text-success border-success/25",
     Icon: CheckCircle2,
   },
   unclear: {
     label: "Unclear",
-    classes: "bg-warning-soft text-warning border-amber-200",
+    classes: "bg-warning-soft text-warning border-warning/25",
     Icon: AlertTriangle,
   },
   missing: {
     label: "Missing",
-    classes: "bg-surface-muted text-text-secondary border-slate-300",
+    classes: "bg-info-soft text-info border-info/25",
     Icon: HelpCircle,
   },
 };

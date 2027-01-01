@@ -49,6 +49,13 @@ export async function POST(request: Request) {
       });
     }
 
+    if (process.env.NODE_ENV === "development") {
+      console.error(
+        "[analyze] unexpected error:",
+        err instanceof Error ? `${err.name}: ${err.message}` : String(err)
+      );
+    }
+
     return errorResponse(500, {
       code: "INTERNAL_ERROR",
       message: "An unexpected error occurred while analyzing the request.",

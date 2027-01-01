@@ -95,15 +95,15 @@ export function ProjectBriefPanel({ generatedBrief }: ProjectBriefPanelProps) {
   }
 
   return (
-    <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h2 className="text-lg font-semibold tracking-tight text-text-primary">
-            Editable Project Brief
+    <div className="space-y-6">
+      <div className="flex flex-wrap items-end justify-between gap-4">
+        <div className="space-y-1">
+          <h2 className="text-xl font-semibold tracking-tight text-text-primary">
+            Project Brief
           </h2>
-          <p className="mt-1 text-xs text-text-secondary">
-            Built strictly from confirmed requirements and explicitly resolved
-            clarifications. Unresolved items remain &ldquo;To be confirmed&rdquo;.
+          <p className="text-xs text-text-secondary sm:text-sm">
+            Your clarified, editable project scope. Unresolved items remain
+            &ldquo;To be confirmed&rdquo;.
           </p>
         </div>
 
@@ -112,7 +112,7 @@ export function ProjectBriefPanel({ generatedBrief }: ProjectBriefPanelProps) {
             <button
               type="button"
               onClick={() => setEditedOverrides({})}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-text-secondary hover:bg-surface-muted hover:text-text-primary"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-text-secondary transition-colors hover:bg-surface-muted hover:text-text-primary focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
               Reset to Generated
@@ -121,7 +121,7 @@ export function ProjectBriefPanel({ generatedBrief }: ProjectBriefPanelProps) {
           <button
             type="button"
             onClick={handleDownload}
-            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-text-primary hover:bg-surface-muted"
+            className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-text-primary transition-colors hover:bg-surface-muted focus:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <Download className="h-3.5 w-3.5" aria-hidden="true" />
             Download .txt
@@ -135,11 +135,11 @@ export function ProjectBriefPanel({ generatedBrief }: ProjectBriefPanelProps) {
         </div>
       </div>
 
-      <div className="rounded-xl border border-border bg-surface p-5 shadow-sm">
-        <div className="mb-5">
+      <div className="rounded-xl border border-border bg-surface">
+        <div className="border-b border-border p-5 sm:p-6">
           <label
             htmlFor="brief-project-title"
-            className="block text-[11px] font-semibold uppercase tracking-wide text-text-secondary"
+            className="block text-[11px] font-semibold uppercase tracking-wider text-text-secondary"
           >
             Project Overview / Title
           </label>
@@ -153,15 +153,16 @@ export function ProjectBriefPanel({ generatedBrief }: ProjectBriefPanelProps) {
                 projectTitle: e.target.value,
               }))
             }
-            className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm font-semibold text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
+            className="mt-2 w-full rounded-lg border border-border bg-background px-3.5 py-2.5 text-base font-semibold text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"
           />
         </div>
 
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-5 p-5 sm:grid-cols-2 sm:p-6">
           {BRIEF_KEYS.map((key) => {
             const field: BriefFieldValue = brief[key];
+            const isUnresolved = field.value === "To be confirmed";
             return (
-              <div key={key}>
+              <div key={key} className="space-y-1.5">
                 <div className="flex items-center justify-between gap-2">
                   <label
                     htmlFor={`brief-field-${key}`}
@@ -171,19 +172,19 @@ export function ProjectBriefPanel({ generatedBrief }: ProjectBriefPanelProps) {
                   </label>
                   <span
                     className={cn(
-                      "rounded-full px-2 py-0.5 text-[10px] font-medium",
+                      "rounded-md border px-2 py-0.5 text-[10px] font-medium",
                       field.source === "clarified"
-                        ? "bg-success-soft text-success"
+                        ? "border-success/25 bg-success-soft text-success"
                         : field.source === "confirmed"
-                          ? "bg-accent-soft text-accent"
-                          : "bg-surface-muted text-text-secondary"
+                          ? "border-accent/25 bg-accent-soft text-accent"
+                          : "border-info/25 bg-info-soft text-info"
                     )}
                   >
                     {field.source === "clarified"
                       ? "Clarified"
                       : field.source === "confirmed"
                         ? "Confirmed"
-                        : "Unresolved"}
+                        : "To be confirmed"}
                   </span>
                 </div>
                 <textarea
@@ -192,8 +193,8 @@ export function ProjectBriefPanel({ generatedBrief }: ProjectBriefPanelProps) {
                   value={field.value}
                   onChange={(e) => updateField(key, e.target.value)}
                   className={cn(
-                    "mt-1 w-full resize-y rounded-lg border border-border bg-background p-2.5 text-xs focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20",
-                    field.value === "To be confirmed"
+                    "w-full resize-y rounded-lg border border-border bg-background p-3 text-xs leading-relaxed focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20",
+                    isUnresolved
                       ? "italic text-text-secondary"
                       : "text-text-primary"
                   )}
@@ -204,14 +205,21 @@ export function ProjectBriefPanel({ generatedBrief }: ProjectBriefPanelProps) {
         </div>
 
         {brief.unresolvedItems.length > 0 && (
-          <div className="mt-6 rounded-lg border border-amber-200 bg-warning-soft/60 p-4">
-            <h3 className="text-xs font-semibold uppercase tracking-wide text-warning">
+          <div className="border-t border-border bg-warning-soft/50 p-5 sm:p-6">
+            <h3 className="text-xs font-semibold uppercase tracking-wider text-warning">
               Pending Decisions ({brief.unresolvedItems.length})
             </h3>
-            <ul className="mt-2 space-y-1 text-xs text-text-primary">
+            <ul className="mt-2.5 grid gap-1.5 text-xs text-text-primary sm:grid-cols-2">
               {brief.unresolvedItems.map((item) => (
-                <li key={item.relatedFindingId}>
-                  • <strong>{item.label}:</strong> To be confirmed
+                <li
+                  key={item.relatedFindingId}
+                  className="flex items-baseline gap-1.5"
+                >
+                  <span className="text-warning">•</span>
+                  <span>
+                    <strong className="font-medium">{item.label}:</strong>{" "}
+                    <span className="text-text-secondary">To be confirmed</span>
+                  </span>
                 </li>
               ))}
             </ul>

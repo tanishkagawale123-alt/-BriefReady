@@ -40,7 +40,15 @@ export async function runAnalysisPipeline(
   originalRequest: string,
   options: RunPipelineOptions = {}
 ): Promise<AnalysisResult> {
-  const aiResult = await fetchValidatedAiResult(originalRequest, options.gemini);
+  const pipelineStart = Date.now();
+  const isDev = process.env.NODE_ENV === "development";
+
+  const aiStart = Date.now();
+  const [aiResult, deterministicContradictions] = await Promise.all([
+    fetchValidatedAiResult(originalRequest, options.gemini),
+    Promise.resolve(detectDeterministicContradictions(originalRequest)),
+  ]);
+  const aiMs = Date.now() - aiStart;
 
   // Step 3: Verify evidence for every LLM finding (downgrades unverified confirmed findings)
   const verifiedFindings: Finding[] = aiResult.findings.map((f) =>
@@ -56,9 +64,7 @@ export async function runAnalysisPipeline(
     })
   );
 
-  // Step 4: Deterministic contradictions + verified LLM contradictions
-  const deterministicContradictions =
-    detectDeterministicContradictions(originalRequest);
+  // Step 4: Verified LLM contradictions + deterministic contradictions
 
   const llmContradictions: Contradiction[] = aiResult.contradictions.map(
     (c) => {
@@ -161,6 +167,12 @@ export async function runAnalysisPipeline(
     (f) => f.evidence.verificationStatus === "unverified"
   ).length;
 
+  if (isDev) {
+    console.info(
+      `[analyze] ai=${aiMs}ms total=${Date.now() - pipelineStart}ms findings=${allFindings.length} contradictions=${mergedContradictions.length} questions=${questions.length}`
+    );
+  }
+
   return {
     ok: true,
     originalRequest,
@@ -204,7 +216,10 @@ async function fetchValidatedAiResult(
       const isParseError =
         err instanceof Error && err.message.startsWith("AI_OUTPUT_INVALID:");
       const isRetryableGemini =
-        err instanceof GeminiClientError && err.retryable;
+        err instanceof GeminiClientError &&
+        err.retryable &&
+        err.code !== "AI_TIMEOUT" &&
+        err.code !== "RATE_LIMITED";
 
       if (attempt < maxAttempts && (isParseError || isRetryableGemini)) {
         continue;

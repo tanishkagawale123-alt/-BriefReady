@@ -1,6 +1,7 @@
 import type { Config } from "tailwindcss";
 
 const config: Config = {
+  darkMode: "class",
   content: [
     "./src/app/**/*.{js,ts,jsx,tsx,mdx}",
     "./src/components/**/*.{js,ts,jsx,tsx,mdx}",
@@ -24,6 +25,8 @@ const config: Config = {
         "warning-soft": "var(--color-warning-soft)",
         danger: "var(--color-danger)",
         "danger-soft": "var(--color-danger-soft)",
+        info: "var(--color-info)",
+        "info-soft": "var(--color-info-soft)",
       },
       fontFamily: {
         sans: ["var(--font-inter)", "system-ui", "-apple-system", "sans-serif"],

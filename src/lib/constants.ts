@@ -1,7 +1,6 @@
 export const APP_NAME = "BriefReady";
 
-export const APP_TAGLINE =
-  "Know what your client actually wants before you start building.";
+export const APP_TAGLINE = "Clarity before you build.";
 
 export const MIN_REQUEST_LENGTH = 10;
 export const MAX_REQUEST_LENGTH = 10000;

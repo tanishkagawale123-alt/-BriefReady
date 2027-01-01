@@ -1,7 +1,7 @@
 import type { ApiErrorCode } from "@/types/briefready";
 import { SYSTEM_INSTRUCTION, buildUserPrompt } from "@/lib/ai/promptBuilder";
 
-export const DEFAULT_GEMINI_MODEL = "gemini-3.8-flash";
+export const DEFAULT_GEMINI_MODEL = "gemini-3.5-flash-lite";
 export const DEFAULT_GEMINI_TIMEOUT_MS = 20000;
 
 export class GeminiClientError extends Error {
@@ -50,14 +50,13 @@ export async function callGeminiAnalyze(
 
   const model =
     (options.model ?? process.env.GEMINI_MODEL)?.trim() || DEFAULT_GEMINI_MODEL;
-  const timeoutMs =
-    options.timeoutMs ??
-    Number.parseInt(process.env.GEMINI_TIMEOUT_MS ?? "", 10) ??
-    DEFAULT_GEMINI_TIMEOUT_MS;
+  const envTimeout = Number.parseInt(process.env.GEMINI_TIMEOUT_MS ?? "", 10);
   const effectiveTimeout =
-    Number.isFinite(timeoutMs) && timeoutMs > 0
-      ? timeoutMs
-      : DEFAULT_GEMINI_TIMEOUT_MS;
+    options.timeoutMs && Number.isFinite(options.timeoutMs) && options.timeoutMs > 0
+      ? options.timeoutMs
+      : Number.isFinite(envTimeout) && envTimeout > 0
+        ? envTimeout
+        : DEFAULT_GEMINI_TIMEOUT_MS;
 
   const endpoint = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(
     model
