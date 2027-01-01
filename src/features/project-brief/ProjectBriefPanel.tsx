@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useMemo, useState } from "react";
 import { Download, RotateCcw } from "lucide-react";
 import type { BriefFieldValue, FinalProjectBrief } from "@/types/briefready";
 import { CopyButton } from "@/components/shared/CopyButton";
@@ -40,12 +40,35 @@ const BRIEF_KEYS: Array<
   "constraints",
 ];
 
-export function ProjectBriefPanel({ generatedBrief }: ProjectBriefPanelProps) {
-  const [brief, setBrief] = useState<FinalProjectBrief>(generatedBrief);
+type BriefEditableKey = "projectTitle" | (typeof BRIEF_KEYS)[number];
 
-  useEffect(() => {
-    setBrief(generatedBrief);
-  }, [generatedBrief]);
+export function ProjectBriefPanel({ generatedBrief }: ProjectBriefPanelProps) {
+  const [editedOverrides, setEditedOverrides] = useState<
+    Partial<Record<BriefEditableKey, string>>
+  >({});
+
+  const brief = useMemo<FinalProjectBrief>(() => {
+    const next: FinalProjectBrief = {
+      ...generatedBrief,
+      projectTitle:
+        editedOverrides.projectTitle !== undefined
+          ? editedOverrides.projectTitle
+          : generatedBrief.projectTitle,
+      isEdited: Object.keys(editedOverrides).length > 0,
+    };
+
+    for (const key of BRIEF_KEYS) {
+      const override = editedOverrides[key];
+      if (override !== undefined) {
+        next[key] = {
+          ...generatedBrief[key],
+          value: override,
+        };
+      }
+    }
+
+    return next;
+  }, [generatedBrief, editedOverrides]);
 
   const briefText = formatBriefAsText(brief);
 
@@ -53,13 +76,9 @@ export function ProjectBriefPanel({ generatedBrief }: ProjectBriefPanelProps) {
     key: (typeof BRIEF_KEYS)[number],
     value: string
   ) {
-    setBrief((prev) => ({
+    setEditedOverrides((prev) => ({
       ...prev,
-      isEdited: true,
-      [key]: {
-        ...prev[key],
-        value,
-      },
+      [key]: value,
     }));
   }
 
@@ -92,7 +111,7 @@ export function ProjectBriefPanel({ generatedBrief }: ProjectBriefPanelProps) {
           {brief.isEdited && (
             <button
               type="button"
-              onClick={() => setBrief(generatedBrief)}
+              onClick={() => setEditedOverrides({})}
               className="inline-flex items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-text-secondary hover:bg-surface-muted hover:text-text-primary"
             >
               <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
@@ -129,10 +148,9 @@ export function ProjectBriefPanel({ generatedBrief }: ProjectBriefPanelProps) {
             type="text"
             value={brief.projectTitle}
             onChange={(e) =>
-              setBrief((prev) => ({
+              setEditedOverrides((prev) => ({
                 ...prev,
                 projectTitle: e.target.value,
-                isEdited: true,
               }))
             }
             className="mt-1 w-full rounded-lg border border-border bg-background px-3 py-2 text-sm font-semibold text-text-primary focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20"

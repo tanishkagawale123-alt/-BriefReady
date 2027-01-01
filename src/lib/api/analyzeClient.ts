@@ -122,7 +122,10 @@ export async function analyzeProjectRequest(
       source: "api",
     };
   } catch (err) {
-    if (err instanceof DOMException && err.name === "AbortError") {
+    if (
+      options.signal?.aborted ||
+      (err instanceof Error && err.name === "AbortError")
+    ) {
       return {
         data: null,
         source: null,
