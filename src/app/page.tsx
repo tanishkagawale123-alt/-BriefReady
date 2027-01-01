@@ -10,6 +10,7 @@ import { ClarificationWorkspace } from "@/features/clarifications/ClarificationW
 import { ProjectBriefPanel } from "@/features/project-brief/ProjectBriefPanel";
 import { analyzeProjectRequest } from "@/lib/api/analyzeClient";
 import { buildFinalProjectBrief } from "@/lib/brief/buildProjectBrief";
+import { evaluateScopeRisk } from "@/lib/analysis/scopeRiskEvaluator";
 import { PRIMARY_DEMO_REQUEST } from "@/lib/constants";
 import type {
   AnalysisResult,
@@ -139,6 +140,16 @@ export default function HomePage() {
     return buildFinalProjectBrief(analysis, clarifications);
   }, [analysis, clarifications]);
 
+  const scopeRisk = useMemo(() => {
+    if (!analysis) return null;
+    return evaluateScopeRisk({
+      originalRequest: analysis.originalRequest,
+      findings: analysis.findings,
+      contradictions: analysis.contradictions,
+      missingDecisions: analysis.missingDecisions,
+    });
+  }, [analysis]);
+
   const unresolvedCount = generatedBrief?.unresolvedItems.length ?? 0;
   const contradictionCount = analysis?.contradictions.length ?? 0;
 
@@ -187,6 +198,28 @@ export default function HomePage() {
               tone="text-danger"
             />
           </div>
+
+          {scopeRisk && scopeRisk.reasons.length > 0 && (
+            <div
+              className={`rounded-xl border px-4 py-3 text-xs ${
+                scopeRisk.level === "high"
+                  ? "border-red-200 bg-danger-soft/60 text-danger"
+                  : scopeRisk.level === "medium"
+                    ? "border-amber-200 bg-warning-soft/60 text-warning"
+                    : "border-emerald-200 bg-success-soft/60 text-success"
+              }`}
+              role="status"
+            >
+              <p className="font-semibold uppercase tracking-wide">
+                Scope Risk: {scopeRisk.level}
+              </p>
+              <ul className="mt-1 space-y-0.5 text-text-primary">
+                {scopeRisk.reasons.map((reason) => (
+                  <li key={reason}>• {reason}</li>
+                ))}
+              </ul>
+            </div>
+          )}
 
           <div className="grid gap-6 lg:grid-cols-12">
             <div className="space-y-6 lg:col-span-7">

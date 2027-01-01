@@ -18,16 +18,16 @@
 
 | # | Feature | Description | Primary Owner | Implementation | Testing | Integration | Notes |
 | - | - | - | - | - | - | - | - |
-| 1 | Project Request Input | Paste raw client request, load example, validate empty/length, Analyze CTA | **Tanishka Bellale** | ✅ Complete | ⬜ Not Started | ⬜ Not Started | Connected to typed API client w/ dev fixture fallback |
-| 2 | AI Requirement Analysis | Server-side `POST /api/analyze` structured extraction via LLM + Zod | **Tanishka Gawale** | ⬜ Not Started | ⬜ Not Started | ⬜ Not Started | Pending Milestone 4 |
-| 3 | Requirement Classification | Classify findings as `confirmed`, `unclear`, or `missing` (non-color cues) | **Tanishka Gawale** | 🔄 In Progress | ⬜ Not Started | ⬜ Not Started | Frontend UI complete (fixture); backend pending |
-| 4 | Evidence Lens | Backend-verified verbatim quotes linked to original request wording | **Tanishka Gawale** | 🔄 In Progress | ⬜ Not Started | ⬜ Not Started | Frontend highlight UI complete; server verification pending |
-| 5 | Contradiction / Scope-Risk Detection | Deterministic rules + supporting LLM reasoning for conflicts | **Tanishka Gawale** | 🔄 In Progress | ⬜ Not Started | ⬜ Not Started | Frontend review UI complete; server rules pending |
-| 6 | Missing Decisions | Concise, high-impact missing implementation decisions | **Tanishka Gawale** | 🔄 In Progress | ⬜ Not Started | ⬜ Not Started | Frontend display complete; server logic pending |
-| 7 | Prioritized Client Questions | Specific, actionable `HIGH` / `MEDIUM` / `LOW` questions | **Tanishka Gawale** | 🔄 In Progress | ⬜ Not Started | ⬜ Not Started | Frontend list + copy complete; server generation pending |
-| 8 | Clarification Workspace | Record client answers non-destructively alongside original findings | **Tanishka Bellale** | ✅ Complete | ⬜ Not Started | ⬜ Not Started | Preserves original status & evidence |
-| 9 | Editable Project Brief | Generate editable brief strictly from confirmed + resolved values | **Tanishka Bellale** | ✅ Complete | ⬜ Not Started | ⬜ Not Started | Unresolved items = `To be confirmed` |
-| 10 | Copy / Export | Simple clipboard copy for prioritized questions and final brief | **Tanishka Bellale** | ✅ Complete | ⬜ Not Started | ⬜ Not Started | Copy + `.txt` download implemented |
+| 1 | Project Request Input | Paste raw client request, load example, validate empty/length, Analyze CTA | **Tanishka Bellale** | ✅ Complete | ⬜ Not Started | 🔗 Integrated | Connected to `POST /api/analyze` via `analyzeClient.ts` |
+| 2 | AI Requirement Analysis | Server-side `POST /api/analyze` structured extraction via Gemini + Zod | **Tanishka Gawale** | ✅ Complete | 🧪 Testing | 🔗 Integrated | Needs `GEMINI_API_KEY` in `.env.local` for live calls |
+| 3 | Requirement Classification | Classify findings as `confirmed`, `unclear`, or `missing` (non-color cues) | **Tanishka Gawale** | ✅ Complete | 🧪 Testing | 🔗 Integrated | Backend schema + frontend badges complete |
+| 4 | Evidence Lens | Backend-verified verbatim quotes linked to original request wording | **Tanishka Gawale** | ✅ Complete | 🧪 Testing | 🔗 Integrated | Exact + fuzzy index verification + downgrade |
+| 5 | Contradiction / Scope-Risk Detection | Deterministic rules + supporting LLM reasoning for conflicts | **Tanishka Gawale** | ✅ Complete | 🧪 Testing | 🔗 Integrated | Page count, deadline, budget, inclusion/exclusion |
+| 6 | Missing Decisions | Concise, high-impact missing implementation decisions | **Tanishka Gawale** | ✅ Complete | 🧪 Testing | 🔗 Integrated | `missingDecisionEngine.ts` |
+| 7 | Prioritized Client Questions | Specific, actionable `HIGH` / `MEDIUM` / `LOW` questions | **Tanishka Gawale** | ✅ Complete | 🧪 Testing | 🔗 Integrated | Sorted HIGH → MEDIUM → LOW, deduplicated |
+| 8 | Clarification Workspace | Record client answers non-destructively alongside original findings | **Tanishka Bellale** | ✅ Complete | ⬜ Not Started | 🔗 Integrated | Preserves original status & evidence |
+| 9 | Editable Project Brief | Generate editable brief strictly from confirmed + resolved values | **Tanishka Bellale** | ✅ Complete | ⬜ Not Started | 🔗 Integrated | Unresolved items = `To be confirmed` |
+| 10 | Copy / Export | Simple clipboard copy for prioritized questions and final brief | **Tanishka Bellale** | ✅ Complete | ⬜ Not Started | 🔗 Integrated | Copy + `.txt` download implemented |
 
 *All 10 features are strictly `⬜ Not Started` because the repository currently contains no application code—only foundation documentation.*
 

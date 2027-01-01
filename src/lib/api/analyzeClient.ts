@@ -88,6 +88,14 @@ export async function analyzeProjectRequest(
 
     const body = (await response.json()) as AnalyzeApiResponse;
 
+    if (body && typeof body === "object" && "ok" in body && body.ok === false) {
+      return {
+        data: null,
+        source: null,
+        error: body.error,
+      };
+    }
+
     if (!response.ok || !body || typeof body !== "object" || !("ok" in body)) {
       if (options.useFixtureFallback && response.status === 404) {
         return {
@@ -105,14 +113,6 @@ export async function analyzeProjectRequest(
             "Unable to complete analysis right now. Please try again shortly.",
           retryable: true,
         },
-      };
-    }
-
-    if (body.ok === false) {
-      return {
-        data: null,
-        source: null,
-        error: body.error,
       };
     }
 
