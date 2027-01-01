@@ -18,27 +18,28 @@ Freelancers and small development teams routinely receive informal, messy client
 
 ## Technology Stack
 
-- **Frontend:** Next.js (App Router), React, TypeScript, Tailwind CSS, Lucide React
-- **Backend:** Next.js Route Handlers (server-side TypeScript)
-- **Validation:** Zod
-- **AI Integration:** Server-side LLM API *(planned for Milestone 4 — not yet connected)*
-- **Testing:** Vitest, React Testing Library, Playwright *(to be configured in Milestone 7)*
+- **Frontend:** Next.js 15 (App Router), React 19, TypeScript, Tailwind CSS, Lucide React
+- **Backend:** Next.js Route Handlers (`POST /api/analyze`, server-side TypeScript)
+- **Validation:** Zod (strict request and AI output schemas)
+- **AI Integration:** Google Gemini API (server-side REST, configurable model)
+- **Verification:** Server-side Evidence Lens (exact & fuzzy index matching) + deterministic contradiction detector + explainable scope-risk evaluator
+- **Testing:** Vitest (unit & route-handler tests with mocked Gemini)
 - **Deployment:** Vercel
 
 ## Team & Responsibilities
 
 | Member | Role | Focus |
 | - | - | - |
-| **Tanishka Gawale** | Team Leader | Backend, AI, API (`POST /api/analyze`), Zod schemas, Evidence Lens verification, contradiction logic, integration, GitHub & deployment |
+| **Tanishka Gawale** | Team Leader | Backend, AI, API (`POST /api/analyze`), Zod schemas, Evidence Lens verification, contradiction logic, scope-risk evaluation, integration, GitHub & deployment |
 | **Tanishka Bellale** | Team Member | Frontend, UI/UX, Request Input, Review Workspace, Clarification Workspace, Editable Brief, Copy/Export, responsiveness & accessibility |
 
 Both members share responsibility for testing, debugging, documentation, and demo readiness.
 
 ## Current Status
 
-- **Milestone 1 — Foundation & Architecture:** ✅ Complete (approved specs)
-- **Milestone 2 — Base Application Foundation:** 🔄 In Progress (Next.js scaffold, types, config, base shell)
-- **Features 1–10:** Not started yet (see [FEATURE_STATUS.md](./FEATURE_STATUS.md))
+- **Integrated on `main` (`7ba506b`):** Frontend + Backend + AI pipeline + Evidence Lens + Contradiction & Scope-Risk Detector + Clarification Workspace + Editable Project Brief + Copy/Export.
+- **Automated tests:** 5 Vitest test files (26/26 passing, mocked Gemini).
+- **Live AI:** Ready for Google Gemini once `GEMINI_API_KEY` is configured in `.env.local` (or Vercel Environment Variables). See [FEATURE_STATUS.md](./FEATURE_STATUS.md) for per-feature status.
 
 ## Setup Instructions
 
@@ -46,8 +47,9 @@ Both members share responsibility for testing, debugging, documentation, and dem
 # Install dependencies
 npm install
 
-# Create local environment file (for future Milestone 4 AI integration)
+# Create local environment file
 cp .env.example .env.local
+# Add your GEMINI_API_KEY to .env.local
 
 # Start development server
 npm run dev
@@ -57,17 +59,37 @@ Open [http://localhost:3000](http://localhost:3000).
 
 ## Environment Configuration
 
-See [`.env.example`](./.env.example) for required server-side placeholders (`LLM_PROVIDER`, `LLM_API_KEY`, `LLM_MODEL`, `LLM_TIMEOUT_MS`). Never commit `.env.local` or expose secrets with `NEXT_PUBLIC_`.
+See [`.env.example`](./.env.example) for required server-side variables:
 
-## Development Commands
+| Variable | Required | Default | Purpose |
+| - | - | - | - |
+| `GEMINI_API_KEY` | Yes (for live AI) | — | Server-side Google Gemini API key |
+| `GEMINI_MODEL` | No | `gemini-2.0-flash` | Configurable Gemini model name |
+| `GEMINI_TIMEOUT_MS` | No | `20000` | Outbound Gemini timeout (ms) |
+
+Never commit `.env.local` or expose secret keys with `NEXT_PUBLIC_`.
+
+## Development & Verification Commands
 
 | Command | Purpose |
 | - | - |
 | `npm run dev` | Start Next.js development server |
+| `npm run typecheck` | Run TypeScript strict type checking |
+| `npm run lint` | Run ESLint |
+| `npm test` | Run Vitest unit & API route tests (mocked Gemini) |
 | `npm run build` | Build production bundle |
 | `npm run start` | Run production server |
-| `npm run lint` | Run ESLint |
-| `npm run typecheck` | Run TypeScript strict type checking |
+
+## Deployment (Vercel)
+
+1. Import the GitHub repository into Vercel (auto-detects Next.js).
+2. Add `GEMINI_API_KEY` (and optional `GEMINI_MODEL`, `GEMINI_TIMEOUT_MS`) in Vercel Project Settings → Environment Variables.
+3. Production builds disable automatic development-fixture fallback (`useFixtureFallback: process.env.NODE_ENV !== "production"`).
+
+## Known Limitations
+
+- **No database or authentication** by MVP design; clarifications and brief edits live in browser session state.
+- **No Playwright E2E suite yet**; automated verification currently covers unit and route-handler tests via Vitest.
 
 ## Documentation (Source of Truth)
 
