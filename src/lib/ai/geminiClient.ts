@@ -1,7 +1,7 @@
 import type { ApiErrorCode } from "@/types/briefready";
 import { SYSTEM_INSTRUCTION, buildUserPrompt } from "@/lib/ai/promptBuilder";
 
-export const DEFAULT_GEMINI_MODEL = "gemini-2.0-flash";
+export const DEFAULT_GEMINI_MODEL = "gemini-3.8-flash";
 export const DEFAULT_GEMINI_TIMEOUT_MS = 20000;
 
 export class GeminiClientError extends Error {
@@ -85,6 +85,9 @@ export async function callGeminiAnalyze(
         generationConfig: {
           temperature: 0.1,
           responseMimeType: "application/json",
+          thinkingConfig: {
+            thinkingLevel: "low",
+          },
         },
       }),
     });
