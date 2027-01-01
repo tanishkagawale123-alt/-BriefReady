@@ -19,6 +19,7 @@ interface RequestInputPanelProps {
   requestText: string;
   onChange: (value: string) => void;
   onAnalyze: () => void;
+  onCancel?: () => void;
   onClear: () => void;
   isAnalyzing: boolean;
   loadingStage: number;
@@ -29,6 +30,7 @@ export function RequestInputPanel({
   requestText,
   onChange,
   onAnalyze,
+  onCancel,
   onClear,
   isAnalyzing,
   loadingStage,
@@ -100,6 +102,15 @@ export function RequestInputPanel({
             </p>
 
             <div className="flex items-center gap-2">
+              {isAnalyzing && onCancel && (
+                <button
+                  type="button"
+                  onClick={onCancel}
+                  className="rounded-lg border border-border bg-surface px-3 py-2 text-xs font-medium text-text-primary transition-colors hover:bg-surface-muted focus:outline-none focus:ring-2 focus:ring-accent focus:ring-offset-2"
+                >
+                  Cancel Analysis
+                </button>
+              )}
               <button
                 type="button"
                 onClick={onClear}

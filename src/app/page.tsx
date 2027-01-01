@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AppShell, type WorkspaceTab } from "@/components/layout/AppShell";
 import { RequestInputPanel } from "@/features/request-input/RequestInputPanel";
 import { RequirementReviewPanel } from "@/features/requirement-review/RequirementReviewPanel";
@@ -20,7 +20,8 @@ import type {
   Finding,
 } from "@/types/briefready";
 
-const STAGE_DELAY_MS = 220;
+const STAGE_INTERVAL_MS = 600;
+const MAX_LOADING_STAGE = 3;
 
 export default function HomePage() {
   const [activeTab, setActiveTab] = useState<WorkspaceTab>("input");
@@ -46,50 +47,95 @@ export default function HomePage() {
   );
   const [activeEvidences, setActiveEvidences] = useState<Evidence[]>([]);
 
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const stageTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
+  function stopStageTimer() {
+    if (stageTimerRef.current !== null) {
+      clearInterval(stageTimerRef.current);
+      stageTimerRef.current = null;
+    }
+  }
+
+  useEffect(() => {
+    return () => {
+      abortControllerRef.current?.abort();
+      stopStageTimer();
+    };
+  }, []);
+
   async function handleAnalyze() {
+    abortControllerRef.current?.abort();
+    stopStageTimer();
+
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
+
     setError(null);
     setIsAnalyzing(true);
     setLoadingStage(0);
 
-    for (let stage = 1; stage <= 3; stage += 1) {
-      await new Promise((resolve) => setTimeout(resolve, STAGE_DELAY_MS));
-      setLoadingStage(stage);
-    }
+    stageTimerRef.current = setInterval(() => {
+      setLoadingStage((prev) =>
+        prev < MAX_LOADING_STAGE ? prev + 1 : prev
+      );
+    }, STAGE_INTERVAL_MS);
 
-    const outcome = await analyzeProjectRequest(requestText, {
-      useFixtureFallback: true,
-    });
-
-    setIsAnalyzing(false);
-
-    if (outcome.error || !outcome.data) {
-      setError({
-        message: outcome.error?.message ?? "Analysis failed. Please try again.",
-        retryable: outcome.error?.retryable ?? true,
+    try {
+      const outcome = await analyzeProjectRequest(requestText, {
+        useFixtureFallback: true,
+        signal: controller.signal,
       });
-      return;
+
+      if (controller.signal.aborted) {
+        return;
+      }
+
+      if (outcome.error || !outcome.data) {
+        setError({
+          message: outcome.error?.message ?? "Analysis failed. Please try again.",
+          retryable: outcome.error?.retryable ?? true,
+        });
+        return;
+      }
+
+      setAnalysis(outcome.data);
+      setDataSource(outcome.source);
+      setClarifications({});
+
+      const firstContradiction = outcome.data.contradictions[0];
+      if (firstContradiction) {
+        setSelectedFindingId(firstContradiction.relatedFindingIds[0] ?? null);
+        setActiveEvidenceLabel(firstContradiction.title);
+        setActiveEvidences([
+          firstContradiction.evidenceA,
+          firstContradiction.evidenceB,
+        ]);
+      } else if (outcome.data.findings[0]) {
+        const first = outcome.data.findings[0];
+        setSelectedFindingId(first.id);
+        setActiveEvidenceLabel(first.label);
+        setActiveEvidences([first.evidence]);
+      }
+
+      setActiveTab("review");
+    } finally {
+      stopStageTimer();
+      if (abortControllerRef.current === controller) {
+        abortControllerRef.current = null;
+        setIsAnalyzing(false);
+        setLoadingStage(0);
+      }
     }
+  }
 
-    setAnalysis(outcome.data);
-    setDataSource(outcome.source);
-    setClarifications({});
-
-    const firstContradiction = outcome.data.contradictions[0];
-    if (firstContradiction) {
-      setSelectedFindingId(firstContradiction.relatedFindingIds[0] ?? null);
-      setActiveEvidenceLabel(firstContradiction.title);
-      setActiveEvidences([
-        firstContradiction.evidenceA,
-        firstContradiction.evidenceB,
-      ]);
-    } else if (outcome.data.findings[0]) {
-      const first = outcome.data.findings[0];
-      setSelectedFindingId(first.id);
-      setActiveEvidenceLabel(first.label);
-      setActiveEvidences([first.evidence]);
-    }
-
-    setActiveTab("review");
+  function handleCancelAnalyze() {
+    abortControllerRef.current?.abort();
+    abortControllerRef.current = null;
+    stopStageTimer();
+    setIsAnalyzing(false);
+    setLoadingStage(0);
+    setError(null);
   }
 
   function handleClear() {
@@ -167,6 +213,7 @@ export default function HomePage() {
           requestText={requestText}
           onChange={setRequestText}
           onAnalyze={handleAnalyze}
+          onCancel={handleCancelAnalyze}
           onClear={handleClear}
           isAnalyzing={isAnalyzing}
           loadingStage={loadingStage}
@@ -260,8 +307,13 @@ export default function HomePage() {
         />
       )}
 
-      {activeTab === "brief" && generatedBrief && (
-        <ProjectBriefPanel generatedBrief={generatedBrief} />
+      {generatedBrief && (
+        <div className={activeTab === "brief" ? undefined : "hidden"}>
+          <ProjectBriefPanel
+            key={analysis?.meta.analyzedAt ?? "brief"}
+            generatedBrief={generatedBrief}
+          />
+        </div>
       )}
     </AppShell>
   );
