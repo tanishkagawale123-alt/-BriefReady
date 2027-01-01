@@ -9,7 +9,7 @@ import { PriorityBadge } from "@/components/shared/PriorityBadge";
 import { StatusBadge } from "@/components/shared/StatusBadge";
 import { CopyButton } from "@/components/shared/CopyButton";
 import { formatQuestionsAsText } from "@/lib/brief/buildProjectBrief";
-import { CheckCircle2, ArrowRight } from "lucide-react";
+import { CheckCircle2, ArrowRight, MessageSquareText } from "lucide-react";
 
 interface ClarificationWorkspaceProps {
   questions: Question[];
@@ -56,7 +56,9 @@ export function ClarificationWorkspace({
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <CopyButton text={allQuestionsText} label="Copy All Questions" />
+          {sortedQuestions.length > 0 && (
+            <CopyButton text={allQuestionsText} label="Copy All Questions" />
+          )}
           <button
             type="button"
             onClick={onGoToBrief}
@@ -68,8 +70,23 @@ export function ClarificationWorkspace({
         </div>
       </div>
 
-      <div className="space-y-4">
-        {sortedQuestions.map((q) => {
+      {sortedQuestions.length === 0 ? (
+        <div className="rounded-xl border border-border bg-surface px-6 py-10 text-center shadow-sm">
+          <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-success-soft text-success">
+            <MessageSquareText className="h-5 w-5" aria-hidden="true" />
+          </div>
+          <h3 className="mt-3 text-sm font-semibold text-text-primary">
+            No clarification questions right now.
+          </h3>
+          <p className="mx-auto mt-1 max-w-md text-xs leading-relaxed text-text-secondary">
+            Questions will appear here when the analysis identifies unclear
+            requirements, contradictions, or missing decisions that need client
+            input.
+          </p>
+        </div>
+      ) : (
+        <div className="space-y-4">
+          {sortedQuestions.map((q) => {
           const finding = findingsById.get(q.relatedFindingId);
           if (!finding) return null;
 
@@ -191,7 +208,8 @@ export function ClarificationWorkspace({
             </article>
           );
         })}
-      </div>
+        </div>
+      )}
     </div>
   );
 }

@@ -1,4 +1,4 @@
-import { AlertOctagon, HelpCircle } from "lucide-react";
+import { AlertOctagon, CheckCircle2, HelpCircle } from "lucide-react";
 import type { Contradiction, MissingDecision } from "@/types/briefready";
 import { PriorityBadge } from "@/components/shared/PriorityBadge";
 
@@ -17,7 +17,7 @@ export function ContradictionsPanel({
 }: ContradictionsPanelProps) {
   return (
     <div className="space-y-4">
-      {contradictions.length > 0 && (
+      {contradictions.length > 0 ? (
         <section
           aria-label="Contradictions and Scope Risks"
           className="rounded-xl border border-red-200 bg-danger-soft/50 p-4"
@@ -40,18 +40,11 @@ export function ContradictionsPanel({
 
           <div className="mt-3 space-y-3">
             {contradictions.map((c) => (
-              <div
+              <button
                 key={c.id}
+                type="button"
                 onClick={() => onSelectContradiction(c)}
-                role="button"
-                tabIndex={0}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    onSelectContradiction(c);
-                  }
-                }}
-                className="cursor-pointer rounded-lg border border-red-200 bg-surface p-3.5 transition-shadow hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-danger/40"
+                className="w-full rounded-lg border border-red-200 bg-surface p-3.5 text-left transition-shadow hover:shadow-sm focus:outline-none focus:ring-2 focus:ring-danger/40"
               >
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <p className="text-sm font-semibold text-text-primary">
@@ -85,8 +78,31 @@ export function ContradictionsPanel({
                 <p className="mt-2.5 text-xs font-medium text-danger">
                   Question: {c.suggestedQuestion}
                 </p>
-              </div>
+              </button>
             ))}
+          </div>
+        </section>
+      ) : (
+        <section
+          aria-label="Contradictions and Scope Risks"
+          className="rounded-xl border border-emerald-200 bg-success-soft/50 p-4"
+        >
+          <div className="flex items-start gap-2.5">
+            <CheckCircle2
+              className="mt-0.5 h-4 w-4 shrink-0 text-success"
+              aria-hidden="true"
+            />
+            <div>
+              <h3 className="text-sm font-semibold text-text-primary">
+                No contradictions detected.
+              </h3>
+              <p className="mt-1 text-xs leading-relaxed text-text-secondary">
+                The request currently has no detected conflicting requirements
+                or scope risks.
+                {missingDecisions.length === 0 &&
+                  " No missing implementation decisions were flagged either."}
+              </p>
+            </div>
           </div>
         </section>
       )}
